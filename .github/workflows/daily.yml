@@ -1,0 +1,30 @@
+name: 每日抓取 GitHub Trending
+
+on:
+  schedule:
+    # 每天 UTC 00:40。Trending 在 UTC 零点换榜，留 40 分钟让榜单稳定。
+    - cron: "40 0 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: github-trending
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓取日/周/月榜并写入 Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python "scripts/01_抓取_趋势榜.py"
