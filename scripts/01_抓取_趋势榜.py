@@ -26,6 +26,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -164,7 +165,10 @@ def main() -> int:
         table, keep_days = PERIODS[period]
         rows_all: list[dict] = []
         for lang in languages:
-            url = f"{BASE}?since={period}" + (f"&language={lang}" if lang else "")
+            # 必须对语言做 URL 编码：c++ 里的 + 会被解码成空格，c# 里的 # 会被当成
+            # fragment 截断，结果 C/C++ 页面拿错或拿空，历史数据还会被标成 c#。
+            url = (f"{BASE}?since={period}"
+                   + (f"&language={urllib.parse.quote(lang, safe='')}" if lang else ""))
             try:
                 rows = parse_page(fetch(url), captured_at, period, lang)
             except Exception as exc:  # noqa: BLE001
