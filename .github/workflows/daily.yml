@@ -1,10 +1,8 @@
 name: 每日抓取 GitHub Trending
 
 on:
-  schedule:
-    # 兜底：Supabase pg_cron 每天 00:40 UTC 触发 workflow_dispatch 为主。
-    # 这里保留 schedule 作为 GitHub 侧兜底；脚本 --skip-existing，先到先写，不覆盖。
-    - cron: "40 0 * * *"
+  # 旧版“逐快照趋势榜”已终止，不再定时运行；保留手动入口用于历史清理。
+  # 新口径见 hourly.yml（Supabase pg_cron 每小时触发）。
   workflow_dispatch:
     inputs:
       skip_existing:

@@ -1,0 +1,30 @@
+name: 每小时抓取 GitHub Trending 项目档案
+
+# 只由 Supabase pg_cron 触发（workflow_dispatch）。
+# 不用 GitHub schedule：实测会延迟 8–16 小时，无法保证整点采样。
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: github-trending-hourly
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 抓取全站 Repositories / Developers 榜并 upsert
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python "scripts/04_抓取_项目档案.py"
