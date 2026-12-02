@@ -147,12 +147,36 @@ def save_checksum(source: str, batch: str, rows: list) -> None:
         print(f"  ! 记校验和失败：{exc}", file=sys.stderr)
 
 
+def purge_language(lang: str) -> int:
+    """删除某语言的全部行；用于清理 URL 编码 bug 造成的错误历史（如 c#）。"""
+    q = urllib.parse.quote(lang, safe="")
+    for period, (table, _keep) in PERIODS.items():
+        st, _ = sb(f"{table}?language=eq.{q}", "DELETE", None,
+                   {"Prefer": "return=minimal"})
+        print(f"删除 {table} language={lang}：HTTP {st}")
+    # 这些日期的校验和是按含错误语言的行算的，一并删掉；下一轮会重新写
+    for source in ("trending_daily", "trending_weekly", "trending_monthly"):
+        st, _ = sb(f"ingest_checksums?source=eq.{source}", "DELETE", None,
+                   {"Prefer": "return=minimal"})
+        print(f"删除 {source} 校验和：HTTP {st}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--period", choices=list(PERIODS), help="只抓一个周期")
     ap.add_argument("--language", help="只抓一个语言（all 或留空表示全部）")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--purge-language", help="删除某语言的全部行和 trending 校验和（运维用）")
+    ap.add_argument("--yes", action="store_true", help="与 --purge-language 连用，确认删除")
     args = ap.parse_args()
+
+    if args.purge_language:
+        if not args.yes:
+            raise SystemExit("--purge-language 需要同时加 --yes 确认")
+        if not SB_URL or not SB_KEY:
+            raise SystemExit("缺少 SUPABASE_URL / SUPABASE_SERVICE_KEY")
+        return purge_language(args.purge_language)
 
     captured_at = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     periods = [args.period] if args.period else list(PERIODS)

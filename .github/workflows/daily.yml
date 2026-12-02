@@ -4,7 +4,12 @@ on:
   schedule:
     # 每天 UTC 00:40。Trending 在 UTC 零点换榜，留 40 分钟让榜单稳定。
     - cron: "40 0 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      purge_language:
+        description: "删除某语言的全部行和 trending 校验和（如 c#；不可恢复）"
+        type: string
+        default: ""
 
 concurrency:
   group: github-trending
@@ -27,4 +32,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-        run: python "scripts/01_抓取_趋势榜.py"
+        run: |
+          if [ -n "${{ github.event.inputs.purge_language }}" ]; then
+            python "scripts/01_抓取_趋势榜.py" --purge-language "${{ github.event.inputs.purge_language }}" --yes
+          else
+            python "scripts/01_抓取_趋势榜.py"
+          fi
