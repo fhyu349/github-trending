@@ -59,3 +59,20 @@ python scripts/01_抓取_趋势榜.py --period daily --language python --dry-run
 零依赖，只用标准库。
 
 本机由 `61129 数据集中心` 从 Supabase 接续入库。
+
+## 调度：Supabase pg_cron 常开触发（推荐）
+
+GitHub schedule 实测会延迟 8–16 小时甚至漏跑。用 Supabase
+`pg_cron + pg_net + Vault` 每天 00:40 UTC 调 workflow_dispatch，
+GitHub runner 继续跑本脚本：
+
+- SQL：`supabase/02_trending_dispatch.sql`
+- Secret：Supabase Vault 存 fine-grained PAT（只对本仓库开 Actions: write）
+- 默认 `--skip-existing`：当天已有数据就跳过，先到先写，不覆盖
+- GitHub 自己的 `schedule` 保留作兜底；两者都先到先写
+
+本地/手动强制刷新：
+
+```bash
+python scripts/01_抓取_趋势榜.py            # 不带 --skip-existing，直接覆盖当天
+```

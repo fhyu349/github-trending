@@ -2,10 +2,15 @@ name: 每日抓取 GitHub Trending
 
 on:
   schedule:
-    # 每天 UTC 00:40。Trending 在 UTC 零点换榜，留 40 分钟让榜单稳定。
+    # 兜底：Supabase pg_cron 每天 00:40 UTC 触发 workflow_dispatch 为主。
+    # 这里保留 schedule 作为 GitHub 侧兜底；脚本 --skip-existing，先到先写，不覆盖。
     - cron: "40 0 * * *"
   workflow_dispatch:
     inputs:
+      skip_existing:
+        description: "当天已有数据就跳过（默认开；要强制刷新请取消勾选）"
+        type: boolean
+        default: true
       purge_language:
         description: "删除某语言的全部行和 trending 校验和（如 c#；不可恢复）"
         type: string
@@ -36,5 +41,7 @@ jobs:
           if [ -n "${{ github.event.inputs.purge_language }}" ]; then
             python "scripts/01_抓取_趋势榜.py" --purge-language "${{ github.event.inputs.purge_language }}" --yes
           else
-            python "scripts/01_抓取_趋势榜.py"
+            ARGS=""
+            if [ "${{ github.event.inputs.skip_existing }}" != "false" ]; then ARGS="--skip-existing"; fi
+            python "scripts/01_抓取_趋势榜.py" $ARGS
           fi

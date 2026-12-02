@@ -167,6 +167,8 @@ def main() -> int:
     ap.add_argument("--period", choices=list(PERIODS), help="只抓一个周期")
     ap.add_argument("--language", help="只抓一个语言（all 或留空表示全部）")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--skip-existing", action="store_true",
+                    help="当天该周期已有数据就跳过（定时任务防重复/防覆盖）")
     ap.add_argument("--purge-language", help="删除某语言的全部行和 trending 校验和（运维用）")
     ap.add_argument("--yes", action="store_true", help="与 --purge-language 连用，确认删除")
     args = ap.parse_args()
@@ -187,6 +189,12 @@ def main() -> int:
     total = 0
     for period in periods:
         table, keep_days = PERIODS[period]
+        if args.skip_existing:
+            _st, existing = sb(f"{table}?select=captured_at"
+                               f"&captured_at=eq.{captured_at}&limit=1")
+            if existing:
+                print(f"{period}: {captured_at} 已有数据，跳过")
+                continue
         rows_all: list[dict] = []
         for lang in languages:
             # 必须对语言做 URL 编码：c++ 里的 + 会被解码成空格，c# 里的 # 会被当成
